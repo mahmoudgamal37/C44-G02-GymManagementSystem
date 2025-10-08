@@ -1,0 +1,260 @@
+﻿using GymManagementBLL.Services.Interfaces;
+using GymManagementBLL.ViewModels.MemberViewModels;
+using GymManagementDAL.Data.Repositories.Classes;
+using GymManagementDAL.Data.Repositories.Interfaces;
+using GymManagementDAL.Entities;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace GymManagementBLL.Services.Classes
+{
+    internal class MemberService : IMemberService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+
+        public MemberService(IUnitOfWork unitOfWork)
+        {
+            this._unitOfWork = unitOfWork;
+        }
+
+        public bool CreateMember(CreateMemberViewModel CreateMember)
+        {
+           
+
+                if (IsPoneExist(CreateMember.Phone) || IsEmailExist(CreateMember.Email))
+                    return false;
+            try
+            {
+                //If Not Add Member And Return True If Added
+                var member = new Member()
+                {
+                    Name = CreateMember.Name,
+                    Phone = CreateMember.Phone,
+                    Email = CreateMember.Email,
+                    Gender = CreateMember.Gender,
+                    DateOfBirth = CreateMember.DateOfBirth,
+                    Address = new Address()
+                    {
+                        Street = CreateMember.Street,
+                        City = CreateMember.City,
+                        BuildingNumber = CreateMember.BuildingNumber,
+                    }
+                   ,
+                    HealthRecord = new HealthRecord()
+                    {
+                        Weight = CreateMember.HealthRecordViewModel.Weight,
+                        BloodType = CreateMember.HealthRecordViewModel.BloodType,
+                        Height = CreateMember.HealthRecordViewModel.Height,
+                        Note = CreateMember.HealthRecordViewModel.Note,
+                    }
+
+                };
+                 _unitOfWork.GetRepository<Member>().Add(member);
+                return _unitOfWork.SaveChanges()>0;
+            }
+            catch (Exception)
+            {
+
+                return false;
+            } 
+
+        }
+
+        public IEnumerable<MemberViewModels> GetAllMembers()
+        {
+
+            var Members = _unitOfWork.GetRepository<Member>().GetAll();
+            if (Members is null || !Members.Any())
+            {
+                return [];
+            }
+
+            #region Manual Mapping
+            //var MemberViewModels = new List<MemberViewModels>();
+
+            //foreach (var Member in Members)
+            //{
+            //    var memberViewModel = new MemberViewModels()
+            //    {
+            //        Id = Member.Id,
+            //        Name = Member.Name,
+            //        Email = Member.Email,
+            //        Phone = Member.Phone,
+            //        Photo = Member.Photo,
+            //        Gender = Member.Gender.ToString()
+            //    };
+            //    MemberViewModels.Add(memberViewModel);
+            //}
+            //return MemberViewModels; 
+            #endregion
+
+            #region Way02
+            var MemberViewModels = Members.Select(Member => new MemberViewModels
+            {
+                Id = Member.Id,
+                Name = Member.Name,
+                Email = Member.Email,
+                Phone = Member.Phone,
+                Photo = Member.Photo,
+                Gender = Member.Gender.ToString()
+            });
+
+
+            #endregion
+        return MemberViewModels;
+        }
+
+        public HealthRecordViewModel? GetMemberHealthRecordDetails(int memberId)
+        {
+            var memberHealthRecord = _unitOfWork.GetRepository<HealthRecord>().GetById(memberId);
+            if (memberHealthRecord is null) return null;
+
+            return new HealthRecordViewModel() { 
+            Height = memberHealthRecord.Height,
+            Weight = memberHealthRecord.Weight,
+            Note = memberHealthRecord.Note,
+            
+            };
+        }
+
+        public MemberViewModels? GetMemberDetails(int memberId)
+        {
+           var Member = _unitOfWork.GetRepository<Member>().GetById(memberId);
+            if (Member is null) return null;
+            var membership = _unitOfWork.GetRepository<Membership>().GetById(memberId);
+
+
+            var ViewModel = new MemberViewModels()
+            {
+                Name = Member.Name,
+                Email = Member.Email,
+                Phone = Member.Phone,
+                Photo = Member.Photo,
+                Gender = Member.Gender.ToString(),
+                Address = $"{Member.Address.BuildingNumber} - {Member.Address.Street} - {Member.Address.City}",
+                DateOfBirth = Member.DateOfBirth.ToShortDateString(),
+            };
+
+            //Active Membership
+
+            var ActiveMembership = _unitOfWork.GetRepository<Membership>().GetAll(M=>M.MemberId == memberId&& M.Status == "Active").FirstOrDefault();
+            if (ActiveMembership is null) return null;
+
+            ViewModel.MembershipStartDate = ActiveMembership.CreatedAt.ToShortDateString();
+            ViewModel.MembershipEndDate = ActiveMembership.EndDate.ToShortDateString();
+
+            var Plan = _unitOfWork.GetRepository<Plan>().GetById(ActiveMembership.PlanId);
+            if (Plan is null) return null;
+
+            ViewModel.PlanName = Plan.Name;
+
+            return ViewModel;
+
+
+        }
+
+        public MemberToUpdateViewModel? GetMemberToUpdate(int memberId)
+        {
+            var member = _unitOfWork.GetRepository<Member>().GetById(memberId);
+            if (member is null) return null;
+
+            return new MemberToUpdateViewModel()
+            {
+                Name= member.Name,
+                Email = member.Email,
+                Phone = member.Phone,
+                Photo = member.Photo,
+                City = member.Address.City,
+                BuildingNumber = member.Address.BuildingNumber,
+                Street = member.Address.Street,
+                
+            };
+
+        }
+
+        public bool UpdateMemberDetails(MemberToUpdateViewModel memberToUpdate, int memberId)
+        {
+            try
+            {
+                if (IsPoneExist(memberToUpdate.Phone) || IsEmailExist(memberToUpdate.Email))
+                    return false;
+
+                var member = _unitOfWork.GetRepository<Member>().GetById(memberId);
+                if (member is null) return false;
+                member.Email = memberToUpdate.Email;
+                member.Phone = memberToUpdate.Phone;
+                member.Address.City = memberToUpdate.City;
+                member.Address.BuildingNumber = memberToUpdate.BuildingNumber;
+                member.Address.Street = memberToUpdate.Street;
+                member.UpdatedAt = DateTime.Now;
+
+                _unitOfWork.GetRepository<Member>().Update(member);
+                return _unitOfWork.SaveChanges() > 0;
+            }
+            catch (Exception)
+            {
+
+                return false;
+            }
+
+        }
+
+        public bool RemoveMember(int memberId)
+        {
+            var MemberRepo = _unitOfWork.GetRepository<Member>();
+
+            var member = MemberRepo.GetById(memberId);
+            if (member is null) return false;
+
+            var activeMemberSessions = _unitOfWork.GetRepository<MemberSession>()
+                .GetAll(MS=> MS.MemberId == memberId && MS.Session.StartDate > DateTime.Now).Any();
+
+
+            if (activeMemberSessions) return false;
+
+            var MembershipRepo = _unitOfWork.GetRepository<Membership>();
+            var memberships = MembershipRepo.GetAll(MS=>MS.MemberId == memberId);
+            try
+            {
+                if (memberships.Any())
+                {
+                    foreach (var membership in memberships)
+                    {
+                        MembershipRepo.Delete(membership);
+                    }
+                }
+                 MemberRepo.Delete(member);
+                return _unitOfWork.SaveChanges() > 0;
+            }
+            catch (Exception)
+            {
+
+                return false;
+            }
+                
+
+
+        }
+        
+        
+        #region Helper Methods
+
+        private bool IsEmailExist(string email) {
+
+            var emailExist = _unitOfWork.GetRepository<Member>().GetAll(M => M.Email ==email).Any();
+            return emailExist;
+        }
+        private bool IsPoneExist(string phone) {
+
+            var phoneExist = _unitOfWork.GetRepository<Member>().GetAll(M => M.Phone ==phone).Any();
+            return phoneExist;
+        }
+
+
+        #endregion
+    }
+}

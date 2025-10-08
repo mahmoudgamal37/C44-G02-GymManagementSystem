@@ -24,7 +24,7 @@ namespace GymManagementDAL.Entities
 
     }
     [Owned]
-    class Address
+   public class Address
     {
         public int BuildingNumber { get; set; }
 
