@@ -9,7 +9,7 @@ namespace GymManagementDAL.Entities
     //1-1 Relthionship With Member [Shared PK]
     public class HealthRecord : BaseEntity
     {
-        public decimal Health { get; set; }
+        public decimal Height { get; set; }
 
         public decimal Weight {  get; set; }
 
