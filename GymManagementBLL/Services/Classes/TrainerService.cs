@@ -1,4 +1,5 @@
-﻿using GymManagementBLL.Services.Interfaces;
+﻿using AutoMapper;
+using GymManagementBLL.Services.Interfaces;
 using GymManagementBLL.ViewModels.TrainerViewModels;
 using GymManagementDAL.Data.Repositories.Interfaces;
 using GymManagementDAL.Entities;
@@ -13,10 +14,12 @@ namespace GymManagementBLL.Services.Classes
     internal class TrainerService : ITrainerService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
 
-        public TrainerService(IUnitOfWork unitOfWork)
+        public TrainerService(IUnitOfWork unitOfWork , IMapper mapper)
         {
             this._unitOfWork = unitOfWork;
+            this._mapper = mapper;
         }
 
         public IEnumerable<TrainerViewModel> GetAllTrainers()
@@ -24,15 +27,8 @@ namespace GymManagementBLL.Services.Classes
             var allTrainers = _unitOfWork.GetRepository<Trainer>().GetAll();
             if (allTrainers is null ||  !allTrainers.Any()) return []; // Why allTrainers can be null
 
-            return allTrainers.Select(trainer => new TrainerViewModel()
-            {
-                Id = trainer.Id,
-                Name = trainer.Name,
-                Email = trainer.Email,
-                Phone = trainer.Phone,
-                Specialization = trainer.Specialties.ToString(),
-
-            });
+           return _mapper.Map<IEnumerable<Trainer>,IEnumerable<TrainerViewModel>>(allTrainers);
+            
 
         }
 
@@ -43,22 +39,23 @@ namespace GymManagementBLL.Services.Classes
 
             try
             {
-                Trainer trainer = new Trainer()
-                {
-                    Phone = model.Phone,
-                    Name = model.Name,
-                    Email = model.Email,
-                    Address = new Address()
-                    {
-                        City = model.City,
-                        BuildingNumber = model.BuildingNumber,
-                        Street = model.Street,
-                    },
-                    DateOfBirth = model.DateOfBirth,
-                    Gender = model.Gender,
-                    Specialties = model.Specializations,
+                //Trainer trainer = new Trainer()
+                //{
+                //    Phone = model.Phone,
+                //    Name = model.Name,
+                //    Email = model.Email,
+                //    Address = new Address()
+                //    {
+                //        City = model.City,
+                //        BuildingNumber = model.BuildingNumber,
+                //        Street = model.Street,
+                //    },
+                //    DateOfBirth = model.DateOfBirth,
+                //    Gender = model.Gender,
+                //    Specialties = model.Specializations,
 
-                };
+                //};
+                Trainer trainer = _mapper.Map<Trainer>(model);
 
                 _unitOfWork.GetRepository<Trainer>().Add(trainer);
                 return _unitOfWork.SaveChanges() > 0;
@@ -76,15 +73,16 @@ namespace GymManagementBLL.Services.Classes
             var trainer = _unitOfWork.GetRepository<Trainer>().GetById(trainerId);
             if (trainer is null) return null;
 
-            return new TrainerViewModel()
-            {
-                Name = trainer.Name,
-                Phone = trainer.Phone,
-                Email = trainer.Email,
-                Address = $"{trainer.Address.BuildingNumber} - {trainer.Address.Street} - {trainer.Address.City}",
-                Specialization = trainer.Specialties.ToString(),
+            //return new TrainerViewModel()
+            //{
+            //    Name = trainer.Name,
+            //    Phone = trainer.Phone,
+            //    Email = trainer.Email,
+            //    Address = $"{trainer.Address.BuildingNumber} - {trainer.Address.Street} - {trainer.Address.City}",
+            //    Specialization = trainer.Specialties.ToString(),
                 
-            };
+            //};
+            return _mapper.Map<Trainer, TrainerViewModel>(trainer);
         }
 
         public UpdateTrainerViewModel? GetTrainerToUpdate(int trainerId)
@@ -93,16 +91,18 @@ namespace GymManagementBLL.Services.Classes
             var trainer = _unitOfWork.GetRepository<Trainer>().GetById(trainerId);
             if (trainer is null) return null;
 
-            return new UpdateTrainerViewModel() 
-            {
-                Name= trainer.Name,
-                EmailAddress = trainer.Email,
-                PhoneNumber = trainer.Phone,
-                BuildingNumber = trainer.Address.BuildingNumber,
-                City = trainer.Address.City,
-                Street = trainer.Address.Street,
-                Specializations = trainer.Specialties,
-            };
+            //return new UpdateTrainerViewModel() 
+            //{
+            //    Name= trainer.Name,
+            //    EmailAddress = trainer.Email,
+            //    PhoneNumber = trainer.Phone,
+            //    BuildingNumber = trainer.Address.BuildingNumber,
+            //    City = trainer.Address.City,
+            //    Street = trainer.Address.Street,
+            //    Specializations = trainer.Specialties,
+            //};
+            return _mapper.Map<UpdateTrainerViewModel>(trainer);
+            
 
         }
 
@@ -117,20 +117,22 @@ namespace GymManagementBLL.Services.Classes
 
             try
             {
-                trainerUpdated.Email = model.EmailAddress;
-                trainerUpdated.Phone = model.PhoneNumber;
-                trainerUpdated.Address.BuildingNumber = model.BuildingNumber;
-                trainerUpdated.Address.City = model.City;
-                trainerUpdated.Address.Street = model.Street;
-                trainerUpdated.Specialties = model.Specializations;
+                //trainerUpdated.Email = model.EmailAddress;
+                //trainerUpdated.Phone = model.PhoneNumber;
+                //trainerUpdated.Address.BuildingNumber = model.BuildingNumber;
+                //trainerUpdated.Address.City = model.City;
+                //trainerUpdated.Address.Street = model.Street;
+                //trainerUpdated.Specialties = model.Specializations;
+                _mapper.Map(model , trainerUpdated);
+                trainerUpdated.UpdatedAt = DateTime.Now;
 
                 trainerRepo.Update(trainerUpdated);
                 return _unitOfWork.SaveChanges() > 0;
 
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-
+                Console.WriteLine($"Updated Trainer Failed: {ex} ");
                 return false;
             }
         }
@@ -152,9 +154,10 @@ namespace GymManagementBLL.Services.Classes
 
 
             }
-            catch (Exception)
+            catch (Exception ex)
             {
 
+                Console.WriteLine($"Delete Trainer Failed: {ex}");
                 return false;
             }
         }

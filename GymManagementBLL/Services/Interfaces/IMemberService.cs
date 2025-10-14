@@ -11,11 +11,11 @@ namespace GymManagementBLL.Services.Interfaces
     internal interface IMemberService
     {
 
-        IEnumerable<MemberViewModels> GetAllMembers();
+        IEnumerable<MemberViewModel> GetAllMembers();
 
         bool CreateMember(CreateMemberViewModel createMember);
 
-        MemberViewModels? GetMemberDetails(int memberId);
+        MemberViewModel? GetMemberDetails(int memberId);
 
         HealthRecordViewModel? GetMemberHealthRecordDetails(int memberId);
 
