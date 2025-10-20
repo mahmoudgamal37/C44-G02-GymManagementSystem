@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace GymManagementBLL.Services.Classes
 {
-    internal class MemberService : IMemberService
+    public class MemberService : IMemberService
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
@@ -131,7 +131,6 @@ namespace GymManagementBLL.Services.Classes
         {
            var Member = _unitOfWork.GetRepository<Member>().GetById(memberId);
             if (Member is null) return null;
-            var membership = _unitOfWork.GetRepository<Membership>().GetById(memberId);
 
 
             var ViewModel = new MemberViewModel()
@@ -148,15 +147,17 @@ namespace GymManagementBLL.Services.Classes
             //Active Membership
 
             var ActiveMembership = _unitOfWork.GetRepository<Membership>().GetAll(M=>M.MemberId == memberId&& M.Status == "Active").FirstOrDefault();
-            if (ActiveMembership is null) return null;
+            if (ActiveMembership is not null)
+            {
 
             ViewModel.MembershipStartDate = ActiveMembership.CreatedAt.ToShortDateString();
             ViewModel.MembershipEndDate = ActiveMembership.EndDate.ToShortDateString();
 
             var Plan = _unitOfWork.GetRepository<Plan>().GetById(ActiveMembership.PlanId);
-            if (Plan is null) return null;
 
-            ViewModel.PlanName = Plan.Name;
+            ViewModel.PlanName = Plan?.Name;
+
+            }
 
             return ViewModel;
 
@@ -187,7 +188,9 @@ namespace GymManagementBLL.Services.Classes
         {
             try
             {
-                if (IsPoneExist(memberToUpdate.Phone) || IsEmailExist(memberToUpdate.Email))
+                var EmailExist = _unitOfWork.GetRepository<Member>().GetAll(M => M.Id != memberId && M.Email == memberToUpdate.Email);
+                var PhoneExist = _unitOfWork.GetRepository<Member>().GetAll(M => M.Id != memberId && M.Phone == memberToUpdate.Phone);
+                if (EmailExist.Any() || PhoneExist.Any())
                     return false;
 
                 var member = _unitOfWork.GetRepository<Member>().GetById(memberId);
@@ -218,11 +221,15 @@ namespace GymManagementBLL.Services.Classes
             var member = MemberRepo.GetById(memberId);
             if (member is null) return false;
 
-            var activeMemberSessions = _unitOfWork.GetRepository<MemberSession>()
-                .GetAll(MS=> MS.MemberId == memberId && MS.Session.StartDate > DateTime.Now).Any();
+            var SessionIds = _unitOfWork.GetRepository<MemberSession>()
+                .GetAll(MS=> MS.MemberId == memberId).Select(X=>X.SessionId);
+
+            var HasFutureSession = _unitOfWork.GetRepository<Session>().GetAll(
+                X => SessionIds.Contains(X.Id) && X.StartDate > DateTime.Now).Any()
+                ;
 
 
-            if (activeMemberSessions) return false;
+            if (HasFutureSession) return false;
 
             var MembershipRepo = _unitOfWork.GetRepository<Membership>();
             var memberships = MembershipRepo.GetAll(MS=>MS.MemberId == memberId);

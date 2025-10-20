@@ -15,9 +15,15 @@ namespace GymManagementBLL.ViewModels.TrainerViewModels
 
         public string Phone {  get; set; } = null!;
 
-        public string? Specialization { get; set; } = null!;
+        public string? Specialties { get; set; } = null!;
 
         public string? Address { get; set; } = null!;
+
+        public string? DateOfBirth { get; set; } = null!;
+
+
+
+
 
     }
 }

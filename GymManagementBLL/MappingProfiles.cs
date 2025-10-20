@@ -27,13 +27,12 @@ namespace GymManagementBLL
 
             #region Trainer Mapping
             CreateMap<Trainer, TrainerViewModel>()
-                 .ForMember(TVM => TVM.Specialization, Options => Options.MapFrom(T => T.Specialties.ToString()))
+                 .ForMember(TVM => TVM.Specialties, Options => Options.MapFrom(T => T.Specialties.ToString()))
                  .ForMember(dest => dest.Address, opt => opt.MapFrom(src =>
                  $"{src.Address.BuildingNumber} - {src.Address.Street} - {src.Address.City}"
              ));
 
             CreateMap<CreateTrainerViewModel, Trainer>()
-                .ForMember(T => T.Specialties, op => op.MapFrom(CT => CT.Specializations))
                 .ForMember(T => T.Address, op => op.MapFrom(CT => new Address()
                 {
                     City = CT.City,
@@ -110,7 +109,7 @@ namespace GymManagementBLL
                 }));
 
 
-            CreateMap<HealthRecordViewModel, HealthRecord>(); 
+            CreateMap<HealthRecord, HealthRecordViewModel>(); 
             #endregion
 
         }

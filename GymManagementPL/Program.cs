@@ -28,6 +28,8 @@ namespace GymManagementPL
             builder.Services.AddScoped<IUnitOfWork,UnitOfWork>();
             builder.Services.AddScoped<ISessionRepository,SessionRepository>();
             builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
+            builder.Services.AddScoped<IMemberService, MemberService>();
+            builder.Services.AddScoped<ITrainerService, TrainerService>();
 
             builder.Services.AddAutoMapper(X => X.AddProfile(new MappingProfiles()));
 
@@ -56,11 +58,12 @@ namespace GymManagementPL
             }
 
             app.UseHttpsRedirection();
+            app.UseStaticFiles();
+
             app.UseRouting();
 
             app.UseAuthorization();
 
-            app.MapStaticAssets();
 
 
             app.MapControllerRoute(
