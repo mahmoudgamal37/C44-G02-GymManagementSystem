@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace GymManagementBLL.Services.Classes
 {
-    internal class TrainerService : ITrainerService
+    public class TrainerService : ITrainerService
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
@@ -25,7 +25,7 @@ namespace GymManagementBLL.Services.Classes
         public IEnumerable<TrainerViewModel> GetAllTrainers()
         {
             var allTrainers = _unitOfWork.GetRepository<Trainer>().GetAll();
-            if (allTrainers is null ||  !allTrainers.Any()) return []; // Why allTrainers can be null
+            if (allTrainers is null ||  !allTrainers.Any()) return []; 
 
            return _mapper.Map<IEnumerable<Trainer>,IEnumerable<TrainerViewModel>>(allTrainers);
             
@@ -112,7 +112,10 @@ namespace GymManagementBLL.Services.Classes
             var trainerUpdated = trainerRepo.GetById(trainerId);
             if (trainerUpdated is null) return false;
 
-            if (HasExistEmail(model.EmailAddress) || HasExistPhone(model.PhoneNumber))
+            var EmailExist = trainerRepo.GetAll(T => T.Email == model.EmailAddress && T.Id != trainerId).Any();
+            var PhoneExist = trainerRepo.GetAll(T => T.Phone == model.PhoneNumber && T.Id != trainerId).Any();
+
+            if (EmailExist || PhoneExist)
                 return false;
 
             try

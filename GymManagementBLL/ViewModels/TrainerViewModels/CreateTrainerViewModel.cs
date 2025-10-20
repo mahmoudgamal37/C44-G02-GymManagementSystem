@@ -8,11 +8,11 @@ using System.Threading.Tasks;
 
 namespace GymManagementBLL.ViewModels.TrainerViewModels
 {
-    internal class CreateTrainerViewModel
+    public class CreateTrainerViewModel
     {
         [Required(ErrorMessage = "Name Is Required")]
         [StringLength(50, MinimumLength = 2, ErrorMessage = "Name Must Be Between 2 And 50 Char")]
-        [RegularExpression(@"^[a-zA-Z\s]$", ErrorMessage = "Name Can Contain Only Letters And Spaces")]
+        [RegularExpression(@"^[a-zA-Z\s]+$", ErrorMessage = "Name Can Contain Only Letters And Spaces")]
 
         public string Name { get; set; } = null!;
 
@@ -34,7 +34,7 @@ namespace GymManagementBLL.ViewModels.TrainerViewModels
 
         [Required(ErrorMessage = "Date Of Birth Is Required")]
         [DataType(DataType.Date)]
-        public DateTime DateOfBirth { get; set; }
+        public DateOnly DateOfBirth { get; set; }
 
 
 
@@ -58,8 +58,8 @@ namespace GymManagementBLL.ViewModels.TrainerViewModels
         [RegularExpression(@"^[a-zA-Z\s]{2,30}$", ErrorMessage = "Name Can Contain Only Letters And Spaces")]
         public string City { get; set; } = null!;
 
-        [Required(ErrorMessage = "Specializations Are Required")]
-        public Specialties Specializations { get; set; } 
+        [Required(ErrorMessage = "Specialties Are Required")]
+        public Specialties Specialties { get; set; }
 
 
 
