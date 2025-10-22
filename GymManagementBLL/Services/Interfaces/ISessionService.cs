@@ -12,7 +12,7 @@ namespace GymManagementBLL.Services.Interfaces
     {
         public IEnumerable<SessionViewModel> GetAllSessions();
 
-        public SessionViewModel? SessionViewModel(int sessionId);
+        public SessionViewModel? GetSessionById(int sessionId);
 
         public bool CreateSession(CreateSessionViewModel createSessionViewModel);
 
@@ -21,6 +21,9 @@ namespace GymManagementBLL.Services.Interfaces
         public bool UpdateSession(UpdateSessionViewModel updateSessionViewModel , int sessionId);
 
         public bool RemoveSession(int sessionId);
+
+        public IEnumerable<TrainerSelectViewModel> GetTrainerForDropDown();
+        public IEnumerable<CategorySelectViewModel> GetCategoryForDropDown();
 
     }
 }

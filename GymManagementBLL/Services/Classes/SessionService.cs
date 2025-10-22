@@ -59,7 +59,7 @@ namespace GymManagementBLL.Services.Classes
             
         }
 
-        public SessionViewModel? SessionViewModel(int sessionId)
+        public SessionViewModel? GetSessionById(int sessionId)
         {
             var session = _unitOfWork.SessionRepository.GetSessionWithTrainerAndCategory(sessionId);
             if (session is null) return null;
@@ -88,7 +88,10 @@ namespace GymManagementBLL.Services.Classes
                 if(!IsDateTimeValid(updateSessionViewModel.StartDate, updateSessionViewModel.EndDate)) return false;
 
                var Session =  _mapper.Map<Session>(updateSessionViewModel);
+                Session.Capacity = session.Capacity;
+                Session.CategoryId = session.CategoryId;
                Session.UpdatedAt = DateTime.Now;
+                _unitOfWork.GetRepository<Session>().Update(Session);
                 return _unitOfWork.SaveChanges() > 0;
             }
             catch (Exception ex)
@@ -116,6 +119,21 @@ namespace GymManagementBLL.Services.Classes
 
         }
 
+
+        public IEnumerable<TrainerSelectViewModel> GetTrainerForDropDown()
+        {
+            var trainer = _unitOfWork.GetRepository<Trainer>().GetAll();
+            return _mapper.Map<IEnumerable<TrainerSelectViewModel>>(trainer);
+             
+        }
+
+        public IEnumerable<CategorySelectViewModel> GetCategoryForDropDown()
+        {
+           var category = _unitOfWork.GetRepository<Category>().GetAll();
+            return _mapper.Map<IEnumerable<CategorySelectViewModel>>(category);
+        }
+
+
         #region Helper Methods
 
         public bool IsSessionAvailableForUpdating(Session session)
@@ -129,7 +147,7 @@ namespace GymManagementBLL.Services.Classes
             bool HasActiveBooking = _unitOfWork.SessionRepository.GetCountOfBookingSlots(session.Id) > 0;
             if (HasActiveBooking) return false;
             return true;
-        }
+        } 
         public bool IsSessionAvailableForRemoving(Session session)
         {
             if(session is null) return false;
@@ -152,7 +170,7 @@ namespace GymManagementBLL.Services.Classes
         }
 
         public bool IsDateTimeValid(DateTime startDate, DateTime endDate) { 
-        return startDate < endDate;
+        return startDate < endDate && startDate >= DateTime.Now;
         }
 
 

@@ -4,6 +4,7 @@ using GymManagementBLL.ViewModels.PlanViewModels;
 using GymManagementBLL.ViewModels.SessionViewModels;
 using GymManagementBLL.ViewModels.TrainerViewModels;
 using GymManagementDAL.Entities;
+using Microsoft.Extensions.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +23,13 @@ namespace GymManagementBLL
             .ForMember(SV => SV.CategoryName, Options => Options.MapFrom(S => S.SessionCategory.CategoryName))
             .ForMember(SV => SV.AvailableSlots, Options => Options.Ignore());
             CreateMap<SessionViewModel, Session>();
-            CreateMap<Session, UpdateSessionViewModel>().ReverseMap(); 
+            CreateMap<Session, UpdateSessionViewModel>();
+            CreateMap< UpdateSessionViewModel, Session>()
+               .ForMember(S => S.Capacity, Options => Options.Ignore());
+            CreateMap<Trainer, TrainerSelectViewModel>();
+            CreateMap<Category, CategorySelectViewModel>()
+                .ForMember(dist => dist.Name, Options => Options.MapFrom(s => s.CategoryName));
+            CreateMap<CreateSessionViewModel, Session>();
             #endregion
 
             #region Trainer Mapping
