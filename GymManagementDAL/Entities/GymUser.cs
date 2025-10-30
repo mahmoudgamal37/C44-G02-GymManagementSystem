@@ -16,7 +16,7 @@ namespace GymManagementDAL.Entities
 
         public string Phone {  get; set; } =  null!;
 
-        public DateOnly DateOfBirth { get; set; }
+        public DateTime DateOfBirth { get; set; }
 
         public Gender Gender { get; set; }
 

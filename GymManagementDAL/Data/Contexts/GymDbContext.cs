@@ -1,4 +1,5 @@
 ﻿using GymManagementDAL.Entities;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -9,20 +10,31 @@ using System.Threading.Tasks;
 
 namespace GymManagementDAL.Data.Contexts
 {
-    public class GymDbContext : DbContext
+    public class GymDbContext : IdentityDbContext<ApplicationUser>
     {
         //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         //{
         //    optionsBuilder.UseSqlServer();
         //}
-
+         
         public GymDbContext(DbContextOptions<GymDbContext> options):base(options) {
         
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+            modelBuilder.Entity<ApplicationUser>(A =>
+            {
+                A.Property(X => X.FirstName)
+                .HasColumnType("varchar")
+                .HasMaxLength(50);
+
+                A.Property(X => X.LastName)
+                .HasColumnType("varchar")
+                .HasMaxLength(50);
+            });
         }
 
         #region DbSets

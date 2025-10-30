@@ -16,21 +16,12 @@ namespace GymManagementBLL
     public class MappingProfiles : Profile
     {
         public MappingProfiles() {
-            
-            #region Session Mapping
-            CreateMap<Session, SessionViewModel>()
-            .ForMember(SV => SV.TrainerName, Options => Options.MapFrom(S => S.SessionTrainer.Name))
-            .ForMember(SV => SV.CategoryName, Options => Options.MapFrom(S => S.SessionCategory.CategoryName))
-            .ForMember(SV => SV.AvailableSlots, Options => Options.Ignore());
-            CreateMap<SessionViewModel, Session>();
-            CreateMap<Session, UpdateSessionViewModel>();
-            CreateMap< UpdateSessionViewModel, Session>()
-               .ForMember(S => S.Capacity, Options => Options.Ignore());
-            CreateMap<Trainer, TrainerSelectViewModel>();
-            CreateMap<Category, CategorySelectViewModel>()
-                .ForMember(dist => dist.Name, Options => Options.MapFrom(s => s.CategoryName));
-            CreateMap<CreateSessionViewModel, Session>();
-            #endregion
+
+            MapSession();
+
+            MapPlan();
+
+            MapMember();
 
             #region Trainer Mapping
             CreateMap<Trainer, TrainerViewModel>()
@@ -73,32 +64,44 @@ namespace GymManagementBLL
 
             #endregion
 
+
+
+        }
+
+        private void MapSession()
+        {
+
+            #region Session Mapping
+            CreateMap<CreateSessionViewModel, Session>();
+            CreateMap<Session, SessionViewModel>()
+            .ForMember(SV => SV.TrainerName, Options => Options.MapFrom(S => S.SessionTrainer.Name))
+            .ForMember(SV => SV.CategoryName, Options => Options.MapFrom(S => S.SessionCategory.CategoryName))
+            .ForMember(SV => SV.AvailableSlots, Options => Options.Ignore());
+            CreateMap<Session, UpdateSessionViewModel>().ReverseMap();
+            CreateMap<Trainer, TrainerSelectViewModel>();
+            CreateMap<Category, CategorySelectViewModel>()
+                .ForMember(dist => dist.Name, Options => Options.MapFrom(s => s.CategoryName));
+            #endregion
+        }
+
+        private void MapPlan()
+        {
             #region Plan Mapping
 
             CreateMap<Plan, PlanViewModel>();
             CreateMap<Plan, UpdatePlanViewModel>()
-                .ForMember(dest => dest.PlanName, opt => opt.MapFrom(P => P.Name))
-                .ReverseMap()
-                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.PlanName));
+                .ForMember(dest => dest.PlanName, opt => opt.MapFrom(P => P.Name));
+            CreateMap<UpdatePlanViewModel, Plan>()
+                .ForMember(dest => dest.Name, opt => opt.Ignore())
+                .ForMember(dest => dest.UpdatedAt, opt => opt.MapFrom(src => DateTime.Now));
 
             #endregion
 
+        }
+
+        private void MapMember()
+        {
             #region Member Mapping
-
-            CreateMap<Member, MemberViewModel>()
-                .ForMember(MVM => MVM.Gender, Options => Options.MapFrom(MVM => MVM.Gender.ToString()));
-
-            CreateMap<Member, MemberToUpdateViewModel>()
-                  .ForMember(dest => dest.City, opt => opt.MapFrom(src => src.Address.City))
-                  .ForMember(dest => dest.Street, opt => opt.MapFrom(src => src.Address.Street))
-                  .ForMember(dest => dest.BuildingNumber, opt => opt.MapFrom(src => src.Address.BuildingNumber))
-                  .ReverseMap()
-                  .ForMember(dest => dest.Address, opt => opt.MapFrom(src => new Address
-                  {
-                      City = src.City,
-                      Street = src.Street,
-                      BuildingNumber = src.BuildingNumber
-                  }));
 
             CreateMap<CreateMemberViewModel, Member>()
                 .ForMember(dest => dest.Address, opt => opt.MapFrom(src => new Address
@@ -107,18 +110,37 @@ namespace GymManagementBLL
                     City = src.City,
                     BuildingNumber = src.BuildingNumber
                 }))
-                .ForMember(dest => dest.HealthRecord, opt => opt.MapFrom(src => new HealthRecord
-                {
-                    Weight = src.HealthRecordViewModel.Weight,
-                    Height = src.HealthRecordViewModel.Height,
-                    BloodType = src.HealthRecordViewModel.BloodType,
-                    Note = src.HealthRecordViewModel.Note
-                }));
+                .ForMember(dest => dest.HealthRecord, opt => opt.MapFrom(src => src.HealthRecordViewModel));
 
 
-            CreateMap<HealthRecord, HealthRecordViewModel>(); 
+            CreateMap<HealthRecord, HealthRecordViewModel>().ReverseMap();
+
+            CreateMap<Member, MemberViewModel>()
+                .ForMember(MVM => MVM.Gender, Options => Options.MapFrom(MVM => MVM.Gender.ToString()))
+                .ForMember(dest => dest.DateOfBirth, opt => opt.MapFrom(src => src.DateOfBirth.ToShortDateString()))
+                .ForMember(dest => dest.Address, opt => opt.MapFrom(src => $"{src.Address.BuildingNumber} - {src.Address.Street} - {src.Address.City}"));
+
+
+            CreateMap<Member, MemberToUpdateViewModel>()
+                  .ForMember(dest => dest.City, opt => opt.MapFrom(src => src.Address.City))
+                  .ForMember(dest => dest.Street, opt => opt.MapFrom(src => src.Address.Street))
+                  .ForMember(dest => dest.BuildingNumber, opt => opt.MapFrom(src => src.Address.BuildingNumber));
+
+            CreateMap<MemberToUpdateViewModel, Member>()
+           .ForMember(dest => dest.Name, opt => opt.Ignore())
+          .ForMember(dest => dest.Photo, opt => opt.Ignore())
+          .AfterMap((src, dest) =>
+          {
+              dest.Address.BuildingNumber = src.BuildingNumber;
+              dest.Address.City = src.City;
+              dest.Address.Street = src.Street;
+              dest.UpdatedAt = DateTime.Now;
+          });
+
             #endregion
-
         }
+
+
+
     }
 }
