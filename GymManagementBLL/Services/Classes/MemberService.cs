@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using GymManagementBLL.Services.AttachmentService;
 using GymManagementBLL.Services.Interfaces;
 using GymManagementBLL.ViewModels.MemberViewModels;
 using GymManagementDAL.Data.Repositories.Classes;
@@ -17,11 +18,13 @@ namespace GymManagementBLL.Services.Classes
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
+        private readonly IAttachmentService _attachmentService;
 
-        public MemberService(IUnitOfWork unitOfWork , IMapper mapper)
+        public MemberService(IUnitOfWork unitOfWork , IMapper mapper , IAttachmentService attachmentService)
         {
             this._unitOfWork = unitOfWork;
             this._mapper = mapper;
+            this._attachmentService = attachmentService;
         }
 
         public bool CreateMember(CreateMemberViewModel CreateMember)
@@ -32,33 +35,21 @@ namespace GymManagementBLL.Services.Classes
                     return false;
             try
             {
-                //If Not Add Member And Return True If Added
-                //var member = new Member()
-                //{
-                //    Name = CreateMember.Name,
-                //    Phone = CreateMember.Phone,
-                //    Email = CreateMember.Email,
-                //    Gender = CreateMember.Gender,
-                //    DateOfBirth = CreateMember.DateOfBirth,
-                //    Address = new Address()
-                //    {
-                //        Street = CreateMember.Street,
-                //        City = CreateMember.City,
-                //        BuildingNumber = CreateMember.BuildingNumber,
-                //    }
-                //   ,
-                //    HealthRecord = new HealthRecord()
-                //    {
-                //        Weight = CreateMember.HealthRecordViewModel.Weight,
-                //        BloodType = CreateMember.HealthRecordViewModel.BloodType,
-                //        Height = CreateMember.HealthRecordViewModel.Height,
-                //        Note = CreateMember.HealthRecordViewModel.Note,
-                //    }
+                var PhotoName = _attachmentService.Upload("members", CreateMember.PhotoFile);
+                if (PhotoName is null) return false;
 
-                //};
-                var member = _mapper.Map<Member>(CreateMember);
+
+               
+                var member = _mapper.Map<CreateMemberViewModel , Member>(CreateMember);
                  _unitOfWork.GetRepository<Member>().Add(member);
-                return _unitOfWork.SaveChanges()>0;
+                member.Photo = PhotoName;
+                var isCreated =  _unitOfWork.SaveChanges()>0;
+                if (!isCreated)
+                {
+                    _attachmentService.Delete(PhotoName, "members");
+                    return isCreated;
+                }
+                return true;
             }
             catch (Exception)
             {
@@ -243,7 +234,12 @@ namespace GymManagementBLL.Services.Classes
                     }
                 }
                  MemberRepo.Delete(member);
-                return _unitOfWork.SaveChanges() > 0;
+                var isDeleted =  _unitOfWork.SaveChanges() > 0;
+                if (isDeleted)
+                {
+                    _attachmentService.Delete(member.Photo, "members");
+                }
+                return isDeleted;
             }
             catch (Exception)
             {

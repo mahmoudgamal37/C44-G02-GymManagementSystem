@@ -1,5 +1,8 @@
 ﻿@model IEnumerable<MemberViewModel>
 
+@{
+	ViewData["Title"] = "Member";
+}
 
 <div class="container">
 	<main role="main" class="pb-3">
@@ -63,7 +66,7 @@
 									{
 										<td>
 											<span class="avatar">
-												<img src="~/images/@member.Photo" alt="Default Avatar" class="rounded-circle"
+												<img src="~/images/members/@member.Photo" alt="Default Avatar" class="rounded-circle"
 													 style="width: 40px; height: 40px;" />
 											</span>
 

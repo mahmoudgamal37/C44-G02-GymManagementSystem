@@ -34,7 +34,7 @@ namespace GymManagementBLL.Services.Classes
 
             try
             {
-                var Session = _mapper.Map<Session>(createSessionViewModel);
+                var Session = _mapper.Map<CreateSessionViewModel , Session>(createSessionViewModel);
                 _unitOfWork.SessionRepository.Add(Session);
 
                 return _unitOfWork.SaveChanges() > 0;
@@ -64,8 +64,9 @@ namespace GymManagementBLL.Services.Classes
             var session = _unitOfWork.SessionRepository.GetSessionWithTrainerAndCategory(sessionId);
             if (session is null) return null;
 
-           var sessionViewModel = _mapper.Map<Session, SessionViewModel>(session);
-            return sessionViewModel;
+           var MappedSession = _mapper.Map<Session, SessionViewModel>(session);
+            MappedSession.AvailableSlots = MappedSession.Capacity - _unitOfWork.SessionRepository.GetCountOfBookingSlots(MappedSession.Id);
+            return MappedSession;
         }
 
 
@@ -74,7 +75,7 @@ namespace GymManagementBLL.Services.Classes
             var session = _unitOfWork.SessionRepository.GetById(sessionId);
             if (!IsSessionAvailableForUpdating(session!)) return null;
 
-            return _mapper.Map<UpdateSessionViewModel>(session);
+            return _mapper.Map<Session,UpdateSessionViewModel>(session!);
 
         }
 
@@ -87,11 +88,10 @@ namespace GymManagementBLL.Services.Classes
                 if(!IsTrainerExist(updateSessionViewModel.TrainerId)) return false;
                 if(!IsDateTimeValid(updateSessionViewModel.StartDate, updateSessionViewModel.EndDate)) return false;
 
-               var Session =  _mapper.Map<Session>(updateSessionViewModel);
-                Session.Capacity = session.Capacity;
-                Session.CategoryId = session.CategoryId;
-               Session.UpdatedAt = DateTime.Now;
-                _unitOfWork.GetRepository<Session>().Update(Session);
+                 _mapper.Map(updateSessionViewModel, session);
+
+               session!.UpdatedAt = DateTime.Now;
+                _unitOfWork.GetRepository<Session>().Update(session);
                 return _unitOfWork.SaveChanges() > 0;
             }
             catch (Exception ex)

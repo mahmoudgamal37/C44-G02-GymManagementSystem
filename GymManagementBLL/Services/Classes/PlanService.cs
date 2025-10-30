@@ -27,16 +27,6 @@ namespace GymManagementBLL.Services.Classes
 
             if (!Plans.Any()) return [];
 
-            //return Plans.Select(P => new PlanViewModel
-            //{
-            //    Id = P.Id,
-            //    Description = P.Description,
-            //    DurationDays = P.DurationDays,
-            //    Name = P.Name,
-            //    Price = P.Price,
-            //    IsActive = P.IsActive
-            //});
-
             return _mapper.Map<IEnumerable<Plan>,IEnumerable<PlanViewModel>>(Plans);
             
         }
@@ -45,16 +35,6 @@ namespace GymManagementBLL.Services.Classes
         {
             var Plan = _unitOfWork.GetRepository<Plan>().GetById(PlanId);
             if (Plan is null) return null;
-
-            //return new PlanViewModel()
-            //{
-            //    Name = Plan.Name,
-            //    Description = Plan.Description,
-            //    DurationDays = Plan.DurationDays,
-            //    IsActive= Plan.IsActive,
-            //    Price= Plan.Price,
-            //};
-
             return _mapper.Map<Plan,PlanViewModel>(Plan);
         }
 
@@ -62,15 +42,7 @@ namespace GymManagementBLL.Services.Classes
         {
             var Plan = _unitOfWork.GetRepository<Plan>().GetById(PlanId);
             if (Plan is null  || Plan.IsActive == false || HasActiveMemberships(PlanId)) return null;
-
-            //return new UpdatePlanViewModel()
-            //{
-            //    Price = Plan.Price,
-            //    Description = Plan.Description,
-            //    DurationDays= Plan.DurationDays,
-            //    PlanName = Plan.Name,
-            //};
-            return _mapper.Map<UpdatePlanViewModel>(Plan);
+            return _mapper.Map<Plan,UpdatePlanViewModel>(Plan);
             
         }
         public bool UpdatePlan(UpdatePlanViewModel planToUpdate, int PlanId)
@@ -81,13 +53,7 @@ namespace GymManagementBLL.Services.Classes
 
             try
             {
-                //plan.Price = planToUpdate.Price;
-                //plan.Description = planToUpdate.Description;
-                //plan.DurationDays = planToUpdate.DurationDays;
-                //plan.Name = planToUpdate.PlanName;
                 _mapper.Map(planToUpdate, plan);
-                plan.UpdatedAt = DateTime.Now;
-
                 planRepo.Update(plan);
 
                 return _unitOfWork.SaveChanges() > 0;

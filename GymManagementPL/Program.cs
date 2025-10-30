@@ -1,10 +1,13 @@
 using GymManagementBLL;
+using GymManagementBLL.Services.AttachmentService;
 using GymManagementBLL.Services.Classes;
 using GymManagementBLL.Services.Interfaces;
 using GymManagementDAL.Data.Contexts;
 using GymManagementDAL.Data.DataSeed;
 using GymManagementDAL.Data.Repositories.Classes;
 using GymManagementDAL.Data.Repositories.Interfaces;
+using GymManagementDAL.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace GymManagementPL
@@ -32,7 +35,20 @@ namespace GymManagementPL
             builder.Services.AddScoped<ITrainerService, TrainerService>();
             builder.Services.AddScoped<IPlanService, PlanService>();
             builder.Services.AddScoped<ISessionService, SessionService>();
+            builder.Services.AddScoped<IAttachmentService, AttachmentService>();
+            builder.Services.AddScoped<IAccountService, AccountService>();
+            builder.Services.AddIdentity<ApplicationUser, IdentityRole>(config =>
+            {
+                config.User.RequireUniqueEmail = true;
+            })
+                .AddEntityFrameworkStores<GymDbContext>();
 
+
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.LogoutPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+            });
 
             builder.Services.AddAutoMapper(X => X.AddProfile(new MappingProfiles()));
 
@@ -42,6 +58,9 @@ namespace GymManagementPL
             using var Scope = app.Services.CreateScope();
             var dbContext = Scope.ServiceProvider.GetRequiredService<GymDbContext>();
 
+            var roleManager = Scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+            var userManager = Scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
 
             var PendingMigration = dbContext.Database.GetPendingMigrations();
             if (PendingMigration?.Any() ??false)
@@ -50,6 +69,7 @@ namespace GymManagementPL
             }
 
             GymDbContextSeeding.SeedData(dbContext);
+            IdentityDbContextSeeding.SeedData(roleManager, userManager);
             #endregion
 
             // Configure the HTTP request pipeline.
@@ -65,13 +85,14 @@ namespace GymManagementPL
 
             app.UseRouting();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
 
 
             app.MapControllerRoute(
                 name: "default",
-                pattern: "{controller=Home}/{action=Index}/{id?}")
+                pattern: "{controller=Account}/{action=Login}/{id?}")
                 .WithStaticAssets();
 
 
